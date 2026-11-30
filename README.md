@@ -45,3 +45,22 @@ available, that page is skipped until a later cycle can fetch it.
 
 Solar and lunar data: MET Norway, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The data is converted to LED clock markers and a Moon phase image.
+
+Automatic screen rotation uses the Sense HAT accelerometer to find gravity
+and the gyroscope to reject fast turns. After a direction settles for 350 ms,
+all three apps rotate to 0, 90, 180 or 270 degrees. Near diagonal angles,
+while shaking, or when lying flat, the screen keeps its last rotation.
+A shared 90-degree counterclockwise correction applies to every app,
+including automatic rotations. The corrected initial fallback is 180 degrees.
+
+`auto-rotation.js` polls `require("node-sense-hat").Imu` directly from Node
+every 50 ms. The native sensor module uses the project's `RTIMULib.ini`.
+The `nodeimu` dependency has a `node-gyp` override so it builds with the
+Pi's Node 20 and current build tools. There is no Python runtime helper.
+The user needs access to I2C. Sensor read errors retain the current rotation
+and retry initialization after 30 seconds.
+
+Orientation mapping follows the [Raspberry Pi Sense HAT guide](https://projects.raspberrypi.org/en/projects/getting-started-with-the-sense-hat).
+
+The Sun clock has an additional 180-degree correction in its clockface layout.
+Moon and Advent retain their shared orientation.

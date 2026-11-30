@@ -71,13 +71,13 @@ test('frames update the current hour and handle missing or stale solar events', 
       assert.ok(pixel.every(value => Number.isInteger(value) && value >= 0 && value <= 255));
     }
   }
-  assert.deepEqual(morning[2], [255, 255, 255]); // H10
-  assert.deepEqual(afternoon[23], [255, 255, 255]); // H16
-  assert.deepEqual(morning[15], [0, 0, 50]); // H15 is after sunset
-  assert.deepEqual(morning[4], [50, 50, 0]); // H12 is daylight
-  assert.deepEqual(morning[8], [255, 100, 0]); // H8 marks sunrise
+  assert.deepEqual(morning[61], [255, 255, 255]); // H10
+  assert.deepEqual(afternoon[40], [255, 255, 255]); // H16
+  assert.deepEqual(morning[48], [0, 0, 50]); // H15 is after sunset
+  assert.deepEqual(morning[59], [50, 50, 0]); // H12 is daylight
+  assert.deepEqual(morning[55], [255, 100, 0]); // H8 marks sunrise
   const nextDay = sun.getPixels(new Date('2026-12-01T09:15:30Z'));
-  assert.deepEqual(nextDay[8], [0, 0, nextDay[8][2]]); // No stale sunrise marker
+  assert.deepEqual(nextDay[55], [0, 0, nextDay[55][2]]); // No stale sunrise marker
 });
 
 test('service caches daily data, refreshes next day, and backs off after failure', async t => {

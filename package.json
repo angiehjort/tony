@@ -12,6 +12,12 @@
     "test": "node --test test/*.test.cjs"
   },
   "dependencies": {
-    "sense-hat-led": "1.2.0"
+    "sense-hat-led": "1.2.0",
+    "node-sense-hat": "0.0.2"
+  },
+  "overrides": {
+    "nodeimu": {
+      "node-gyp": "11.5.0"
+    }
   }
 }

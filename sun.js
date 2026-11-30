@@ -2,6 +2,7 @@
 
 const Celestial = require("./celestial.js");
 
+// Rotate only the Sun clock by 180 degrees before the shared display rotation.
 const CLOCKFACE = `
    O, H9,H10,H11,H12,H13,H14,  O,
   H8,  O,M24,M28,M32,M36,  O,H15,
@@ -11,7 +12,7 @@ const CLOCKFACE = `
   H4, M8,  O,  O,  O,  O,M52,H19,
   H3,  O, M4, M0,M60,M56,  O,H20,
    O, H2, H1, H0,H23,H22,H21,  O
-`.split(",").map(value => value.trim());
+`.split(",").map(value => value.trim()).reverse();
 
 class Sun extends Celestial {
   static parseData(data) {
