@@ -4,6 +4,7 @@ const matrix = require("sense-hat-led").sync;
 const Base = require("./base.js");
 const Advent = require("./advent.js");
 const Sun = require("./sun.js");
+const Moon = require("./moon.js");
 
 // Apply Stockholm time to Advent as well as the Sun clock, without changing the OS.
 process.env.TZ = Sun.STOCKHOLM.timeZone;
@@ -13,7 +14,7 @@ matrix.setRotation(90);
 matrix.clear();
 
 const base = new Base();
-base.register(new Advent()).register(new Sun()).cycle();
+base.register(new Advent()).register(new Moon()).register(new Sun()).cycle();
 
 function shutdown() {
   base.stopCycle();
@@ -23,4 +24,4 @@ function shutdown() {
 
 process.once("SIGINT", shutdown);
 process.once("SIGTERM", shutdown);
-console.log("Sun clock and Advent are running on the Sense HAT. Press Ctrl+C to stop.");
+console.log("Sun clock, Moon and Advent are running on the Sense HAT. Press Ctrl+C to stop.");
