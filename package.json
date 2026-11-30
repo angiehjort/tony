@@ -8,7 +8,8 @@
   "author": "konzeptmeister@gmail.com",
   "license": "BSD-3-Clause",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test test/sun.test.cjs"
   },
   "dependencies": {
     "sense-hat-led": "1.2.0"
