@@ -1,4 +1,4 @@
-const matrix = require('node-sense-hat').Leds
+const matrix = require("sense-hat-led");
 var d3fetch = require("d3-fetch");
 var d3timeformat = require("d3-time-format");
 var d3scale = require("d3-scale")

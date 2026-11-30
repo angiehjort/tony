@@ -1,8 +1,4 @@
-const matrix = require('node-sense-hat').Leds
-var d3fetch = require("d3-fetch");
-var d3timeformat = require("d3-time-format");
-var d3scale = require("d3-scale")
-var d3time = require("d3-time")
+const matrix = require("sense-hat-led");
 
 
 const App = require("./app.js");
@@ -27,17 +23,18 @@ class Advent extends App {
   
 
   
+    getAdventDates(year) {
+      const christmasEve = new Date(year, 11, 24, 16, 30);
+      const fourthSunday = 24 - christmasEve.getDay();
+      return Array.from({ length: 4 }, (_, i) =>
+        new Date(year, 11, fourthSunday - (3 - i) * 7, 16, 30)
+      );
+    }
+
     render(){
-      const advents = [
-          '2023-12-03 16:30',
-          '2023-12-10 16:30',
-          '2023-12-17 16:30',
-          '2023-12-24 16:30'
-      ].map(m => d3timeformat.timeParse("%Y-%m-%d %H:%M")(m));
-
-      const candleLifespan = 28*24*60*60*1000; //28 days
-
       const now = new Date();
+      const advents = this.getAdventDates(now.getFullYear());
+      const candleLifespan = 28*24*60*60*1000; //28 days
 
       const candlesProgress = advents.map(m => {
         if(now < m) return 1; // candle isn't lit yet

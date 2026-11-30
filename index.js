@@ -1,26 +1,22 @@
-const matrix = require('node-sense-hat').Leds
-const App = require("./app.js");
+"use strict";
+
+const matrix = require("sense-hat-led").sync;
 const Base = require("./base.js");
-const Moon = require("./moon.js");
-const Sun = require("./sun.js");
-const Advent = require("./advent.js")
-const Temperature = require("./temperature.js");
-//const JoystickLib = require("node-sense-hat").Joystick;
-//const imu = require("node-sense-hat").Imu;
+const Advent = require("./advent.js");
 
-//fetch polyfill
-if (typeof fetch !== 'function') {
-  global.fetch = require('node-fetch-polyfill');
-}
-
-matrix.setRotation(90)
+// Finish initialization before the first animation frame is written.
+matrix.setRotation(90);
 matrix.clear();
 
 const base = new Base();
+base.register(new Advent()).cycle();
 
-base
-  .register(new Advent())
-  //.register(new Moon())
-  //.register(new Sun())
-  //.register(new Temperature())
-  .cycle();
+function shutdown() {
+  base.stopCycle();
+  matrix.clear();
+  process.exit(0);
+}
+
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);
+console.log("Advent is running on the Sense HAT. Press Ctrl+C to stop.");

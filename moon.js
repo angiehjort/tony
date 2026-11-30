@@ -1,4 +1,4 @@
-const matrix = require('node-sense-hat').Leds
+const matrix = require("sense-hat-led");
 //const JoystickLib = require("node-sense-hat").Joystick;
 //const imu = require("node-sense-hat").Imu;
 var d3fetch = require("d3-fetch");

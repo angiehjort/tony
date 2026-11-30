@@ -1,4 +1,4 @@
-const matrix = require('node-sense-hat').Leds
+const matrix = require("sense-hat-led");
 
 class Base {
 
@@ -36,7 +36,7 @@ class Base {
     }
 
     showMenu(){
-      const array = d3.range(64);
+      const array = Array.from({ length: 64 }, (_, i) => i);
       matrix.setPixels(array.map(d => this.apps[d] ? this.apps[d].getIcon() : [0,0,0]));
     }
 
