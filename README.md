@@ -8,6 +8,40 @@ node index.js
 ```
 
 `npm start` runs the same entry point. Press Ctrl+C to stop and clear the display.
+
+For a background process managed by PM2, run:
+
+```sh
+npm run serve
+```
+
+This starts or restarts the single `tony` instance in `ecosystem.config.js`
+and saves the process list for boot restoration. PM2 restarts unexpected
+exits after three seconds. The working directory is always this repository,
+so sensor settings and caches resolve correctly. PM2 logs include timestamps
+and live in `~/.pm2/logs`.
+
+On this Pi, the `pm2-pi` systemd service is enabled to restore the saved app
+at power-up. To configure boot startup on another installation, run the
+following after `npm ci` and `npm run serve` (adjust user/home/repo paths):
+
+```sh
+sudo env PATH=/usr/local/bin:/usr/bin:/bin /home/pi/git/tony/node_modules/.bin/pm2 startup systemd -u pi --hp /home/pi
+```
+
+Useful commands from this repository:
+
+```sh
+npx pm2 status
+npx pm2 logs tony
+npx pm2 restart tony
+npx pm2 stop tony
+```
+
+Run `npx pm2 save` after changes to the process list to persist them across
+reboots. Avoid running `npm start` or `node index.js` alongside PM2, since
+both processes would write to the same display.
+
 The `pi` user needs read/write access to the Sense HAT framebuffer (`/dev/fb0`
 on this Pi, via the `video` group).
 
