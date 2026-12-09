@@ -4,6 +4,8 @@ const matrix = require("sense-hat-led").sync;
 const fs = require("node:fs");
 const path = require("node:path");
 const App = require("./app.js");
+const { performance } = require("node:perf_hooks");
+const { USER_AGENT } = require("./network.js");
 
 const STOCKHOLM = Object.freeze({
   latitude: 59.325311,
@@ -18,7 +20,7 @@ const timeFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 class Celestial extends App {
   setup() {
-    this.screentime = 60000;
+    this.requestTimeoutMs = 10000;
     this.data = null;
     this.dataKey = null;
     this.pending = null;
@@ -57,32 +59,49 @@ class Celestial extends App {
 
   async service(now = new Date()) {
     const context = this.constructor.getRequestContext(now);
-    if (this.dataKey === context.key || Date.now() < this.retryAfter) return;
+    if (this.dataKey === context.key && this.data !== null) return true;
     if (this.pending) return this.pending;
-    this.pending = (async () => {
+    if (performance.now() < this.retryAfter) return false;
+    // Defer work until pending is assigned, even if fetch throws synchronously.
+    this.pending = Promise.resolve().then(async () => {
+      let retryMs = 60000;
       try {
         const response = await fetch(context.url, {
-          headers: { "User-Agent": "Tony/1.0 (https://github.com/angiehjort/tony)" },
-          signal: AbortSignal.timeout(10000)
+          headers: { "User-Agent": USER_AGENT },
+          signal: AbortSignal.timeout(this.requestTimeoutMs)
         });
-        if (!response.ok) throw new Error(`MET Norway HTTP ${response.status}`);
-        this.data = this.constructor.parseData((await response.json()).properties);
+        if (!response.ok) {
+          const retryAfter = response.headers?.get("retry-after");
+          if (retryAfter) {
+            const seconds = Number(retryAfter);
+            retryMs = Math.max(retryMs, Number.isFinite(seconds)
+              ? seconds * 1000 : Date.parse(retryAfter) - Date.now());
+            if (!Number.isFinite(retryMs)) retryMs = 60000;
+          }
+          await response.body?.cancel();
+          throw new Error(`MET Norway HTTP ${response.status}`);
+        }
+        const data = this.constructor.parseData((await response.json()).properties);
+        this.data = data;
         this.dataKey = context.key;
+        this.retryAfter = 0;
         try {
           fs.mkdirSync(path.dirname(this.cacheFile), { recursive: true });
-          fs.writeFileSync(this.cacheFile, JSON.stringify({ key: this.dataKey, data: this.data }));
+          const temporary = this.cacheFile + ".tmp";
+          fs.writeFileSync(temporary, JSON.stringify({ key: this.dataKey, data }));
+          fs.renameSync(temporary, this.cacheFile);
         } catch (error) {
           console.warn(`Could not cache ${this.constructor.BODY} data:`, error.message);
         }
-        console.log(`${this.constructor.BODY} data for Stockholm ${context.key}:`, JSON.stringify(this.data));
+        console.log(`${this.constructor.BODY} data updated for Stockholm ${context.key}`);
+        return true;
       } catch (error) {
-        // Keep the clock running offline, and avoid hammering the service on failure.
-        this.retryAfter = Date.now() + 60000;
-        console.warn(`Could not update ${this.constructor.BODY} data:`, error.message);
-      } finally {
-        this.pending = null;
+        // Retry using a monotonic timer; clock synchronization cannot stall recovery.
+        this.retryAfter = performance.now() + retryMs;
+        console.warn(`Could not update ${this.constructor.BODY} data; retaining last known values:`, error.message);
+        return false;
       }
-    })();
+    }).finally(() => { this.pending = null; });
     return this.pending;
   }
 
@@ -91,8 +110,9 @@ class Celestial extends App {
   }
 
   async render() {
-    await this.service();
-    if (this.skipWithoutData && !this.hasFreshData()) return;
+    // Refresh in the background so API delays cannot lengthen a view.
+    void this.service().catch(error => console.warn("Background refresh failed:", error.message));
+    if (this.skipWithoutData && this.data === null) return;
     const draw = () => {
       const now = new Date();
       const { hour } = this.constructor.getTime(now);

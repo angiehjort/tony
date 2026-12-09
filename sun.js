@@ -30,7 +30,7 @@ class Sun extends Celestial {
 
   getPixels(date = new Date()) {
     const now = Sun.getTime(date);
-    const data = this.hasFreshData(date) ? this.data : null;
+    const data = this.data; // Reuse the last known sun hours during an outage.
     const eventTime = name => {
       const value = data?.[name]?.time;
       return value ? Sun.getTime(new Date(value)) : null;

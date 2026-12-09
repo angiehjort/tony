@@ -82,7 +82,7 @@ class Advent extends App {
       return new Promise((resolve, reject)=>{setTimeout(()=>{
         clearInterval(interval);
         resolve();
-      }, 10000)});
+      }, this.screentime)});
     }
 
 }

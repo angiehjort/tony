@@ -25,7 +25,7 @@ class Moon extends Celestial {
   }
 
   getPixels(date = new Date()) {
-    if (!this.hasFreshData(date)) return Array.from({ length: 64 }, () => [0, 0, 0]);
+    if (this.data === null) return Array.from({ length: 64 }, () => [0, 0, 0]);
     const phase = this.data.moonphase * Math.PI / 180;
     // Project a sphere lit from the right when waxing and the left when waning.
     return Array.from({ length: 64 }, (_, index) => {

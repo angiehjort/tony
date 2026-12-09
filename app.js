@@ -3,7 +3,7 @@ class App {
     constructor(name=""){
         this.name = name;
         this.views = [];
-        this.screentime = 1000;
+        this.screentime = 60000;
         this.setup();
     }
 

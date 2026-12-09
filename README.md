@@ -46,7 +46,7 @@ The `pi` user needs read/write access to the Sense HAT framebuffer (`/dev/fb0`
 on this Pi, via the `video` group).
 
 The active apps cycle through `sun.js` (60 seconds), `moon.js` (60 seconds),
-and `advent.js` (10 seconds), starting with the Sun clock. They share
+and `advent.js` (60 seconds), starting with the Sun clock. They share
 `base.js` and `app.js`; Sun and Moon share API access and rendering timers
 in `celestial.js`.
 Each year, the four candles light at 16:30 Stockholm time on the four Sundays
@@ -58,8 +58,9 @@ Canvas and D3 are not needed.
 
 Sun and Moon use `STOCKHOLM` in `celestial.js`: latitude 59.325311, longitude
 18.079048, time zone `Europe/Stockholm`. The display and API offset follow
-Swedish winter/summer time, independently of the Pi system time zone.
-The entry point also sets the Node process time zone for Advent.
+Swedish winter/summer time. The Pi system time zone is also configured as
+`Europe/Stockholm`, and the entry point sets that Node process time zone
+for Advent. The Sun clock shows local Stockholm time.
 The outer ring shows the 24 hours: white is the current hour, orange marks
 sunrise/sunset/solar noon, purple marks solar midnight, yellow is daylight
 and blue is night. Inner rings show minutes and seconds. The display dims
@@ -67,15 +68,23 @@ between 23:00 and 06:00 Stockholm time.
 
 Solar and lunar data are fetched from [MET Norway Sunrise 3.0](https://api.met.no/weatherapi/sunrise/3.0/documentation),
 with request coordinates truncated to four decimal places. Daily data is
-cached separately in `.cache/sun.json` and `.cache/moon.json`; the app checks for a new local date or UTC offset
-on each clock cycle. If the API is unavailable, the clock keeps ticking and
-retries after at least one minute.
+cached separately in `.cache/sun.json` and `.cache/moon.json`. A background
+check every 30 seconds refreshes overdue daily data; failed requests retry
+after at least one minute and respect longer HTTP `Retry-After` delays.
+Requests time out after 10 seconds. Rendering never waits for a refresh,
+so API latency cannot extend a view. Valid cache files are replaced atomically.
+
+Once running, loss of internet does not stop or blank any view, even across
+midnight. Sun reuses its last known sunrise/sunset hours, Moon keeps its last
+known phase, and the clock keeps ticking. Fresh data replaces the old values
+automatically when a retry succeeds. Current daily data is reused without
+repeated identical API requests.
 
 The Moon app uses the `/moon` endpoint. Its phase is measured in degrees
 (0/360 = new, 90 = first quarter, 180 = full, 270 = last quarter).
 The display lights the right side while waxing and the left while waning,
-with a faint outline around the shadowed limb. If no current lunar data is
-available, that page is skipped until a later cycle can fetch it.
+with a faint outline around the shadowed limb. Cached lunar data remains
+visible during network outages.
 
 Solar and lunar data: MET Norway, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The data is converted to LED clock markers and a Moon phase image.
@@ -98,3 +107,26 @@ Orientation mapping follows the [Raspberry Pi Sense HAT guide](https://projects.
 
 The Sun clock has an additional 180-degree correction in its clockface layout.
 Moon and Advent retain their shared orientation.
+
+On a cold start or process restart, the display cycle waits until the system
+clock has synchronized via NTP, MET Norway is reachable over HTTPS, and
+current Sun and Moon data is available. This requirement also applies when
+there is a disk cache. Failed checks retry every 30 seconds; the process
+waits rather than crashing. Once the cycle starts, it continues offline.
+PM2 can show the waiting process as online; logs distinguish startup waiting
+from the running display cycle.
+
+The boot service drop-in is versioned in `deploy/pm2-pi-network.conf`.
+It orders PM2 after network initialization and starts the time-sync service;
+the application additionally checks actual internet access and clock sync.
+To apply this setup on this Pi:
+
+```sh
+sudo timedatectl set-timezone Europe/Stockholm
+sudo timedatectl set-ntp true
+sudo systemctl enable --now systemd-timesyncd.service
+sudo systemctl enable NetworkManager-wait-online.service
+sudo install -D -m 644 deploy/pm2-pi-network.conf /etc/systemd/system/pm2-pi.service.d/network.conf
+sudo systemctl daemon-reload
+npm run serve
+```

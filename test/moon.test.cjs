@@ -1,6 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { performance } = require('node:perf_hooks');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -104,18 +105,20 @@ test('Moon caches independently and fetches current GeoJSON properties once per 
   assert.equal(moon.hasFreshData(new Date('2026-12-01T10:00:00Z')), false);
 });
 
-test('Moon skips its page when current data is unavailable and backs off on failures', async t => {
+test('Moon skips only when no cached data exists and backs off on failures', async t => {
   const moon = createMoon(t);
+  moon.data = null;
   moon.dataKey = null;
   const originalFetch = global.fetch;
   t.after(() => { global.fetch = originalFetch; });
   let calls = 0;
   global.fetch = async () => { calls++; throw new Error('offline'); };
   await moon.render();
+  await moon.service();
   await moon.render();
   assert.equal(calls, 1);
   assert.equal(countLit(moon.getPixels()), 0);
-  assert.ok(moon.retryAfter > Date.now());
+  assert.ok(moon.retryAfter > performance.now());
 });
 
 test('Moon pixels remain visible after RGB565 conversion and default gamma correction', t => {

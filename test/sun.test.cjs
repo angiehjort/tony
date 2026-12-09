@@ -1,6 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { performance } = require('node:perf_hooks');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -58,7 +59,7 @@ test('Sunrise 3.0 request uses Stockholm date, encoded offset, and four decimal 
   assert.equal(key, '2026-11-30|+01:00');
 });
 
-test('frames update the current hour and handle missing or stale solar events', t => {
+test('frames update the current hour and retain cached solar events across midnight', t => {
   const sun = createSun(t);
   sun.data = fixture;
   sun.dataKey = Sun.getRequestContext(winter).key;
@@ -77,7 +78,7 @@ test('frames update the current hour and handle missing or stale solar events', 
   assert.deepEqual(morning[59], [50, 50, 0]); // H12 is daylight
   assert.deepEqual(morning[55], [255, 100, 0]); // H8 marks sunrise
   const nextDay = sun.getPixels(new Date('2026-12-01T09:15:30Z'));
-  assert.deepEqual(nextDay[55], [0, 0, nextDay[55][2]]); // No stale sunrise marker
+  assert.deepEqual(nextDay[55], [255, 100, 0]); // Last known sunrise survives an outage
 });
 
 test('service caches daily data, refreshes next day, and backs off after failure', async t => {
@@ -101,7 +102,7 @@ test('service caches daily data, refreshes next day, and backs off after failure
   await sun.service(tomorrow);
   await sun.service(tomorrow);
   assert.equal(calls, 3);
-  assert.ok(sun.retryAfter > Date.now());
+  assert.ok(sun.retryAfter > performance.now());
   assert.equal(sun.getPixels(tomorrow).length, 64);
 });
 
